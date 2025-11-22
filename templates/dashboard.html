@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eye Gesture Control Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e1e2e 0%, #0f0f1e 100%);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 20px 40px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff4444;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #00ff88;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #a0a0ff;
+        }
+
+        .video-container {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .video-feed {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .shutdown-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 0, 0, 0.3);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            animation: flash 1s infinite;
+        }
+
+        .shutdown-overlay.active {
+            display: flex;
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .gesture-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .gesture-display .label {
+            font-size: 12px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .gesture-display .value {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .stare-timer {
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88 0%, #ff4444 100%);
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .devices-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .device-card {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+
+        .device-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .device-status {
+            font-size: 14px;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+
+        .device-status.on {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            border: 1px solid #00ff88;
+        }
+
+        .device-status.off {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+            border: 1px solid #ff4444;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid #667eea;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .history-gesture {
+            font-weight: 600;
+        }
+
+        .history-time {
+            font-size: 12px;
+            color: #999;
+        }
+
+        /* Custom scrollbar */
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        .head-angle-display {
+            position: relative;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .angle-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 4px;
+            height: 40px;
+            background: #667eea;
+            transition: transform 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .angle-labels {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            margin-top: 5px;
+            font-size: 12px;
+            color: #999;
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎯 Eye Gesture Control System</h1>
+        <div class="connection-status">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Waiting...</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Left Column: Video Feed -->
+        <div class="card">
+            <div class="card-title">📹 Live Camera Feed</div>
+            <div class="video-container">
+                <img src="/video_feed" alt="Camera Feed" class="video-feed">
+                <div class="shutdown-overlay" id="shutdownOverlay">
+                    ⚠️ BLINK TO SHUTDOWN
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Dashboard -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            <!-- Stats Grid -->
+            <div class="card">
+                <div class="card-title">📊 Statistics</div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Blinks</div>
+                        <div class="stat-value" id="blinkCount">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Head Angle</div>
+                        <div class="stat-value" id="headAngle">0°</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Gesture -->
+            <div class="card">
+                <div class="gesture-display">
+                    <div class="label">Current Gesture</div>
+                    <div class="value" id="currentGesture">None</div>
+                </div>
+            </div>
+
+            <!-- Stare Timer -->
+            <div class="card">
+                <div class="card-title">⏱️ Stare Timer</div>
+                <div class="stare-timer">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span id="stareTime">0.0s</span>
+                        <span>/ 5.0s</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="stareProgress"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Head Angle Indicator -->
+            <div class="card">
+                <div class="card-title">📐 Head Position</div>
+                <div class="head-angle-display">
+                    <div class="angle-indicator" id="angleIndicator"></div>
+                </div>
+                <div class="angle-labels">
+                    <span>⬅️ LEFT (-20°)</span>
+                    <span id="angleValue">0°</span>
+                    <span>RIGHT (+20°) ➡️</span>
+                </div>
+            </div>
+
+            <!-- Device Status -->
+            <div class="card">
+                <div class="card-title">💡 Device Status</div>
+                <div class="devices-grid">
+                    <div class="device-card">
+                        <div class="device-icon">💡</div>
+                        <div>LED</div>
+                        <div class="device-status off" id="ledStatus">OFF</div>
+                    </div>
+                    <div class="device-card">
+                        <div class="device-icon">🔲</div>
+                        <div>Matrix</div>
+                        <div class="device-status off" id="matrixStatus">OFF</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gesture History -->
+            <div class="card">
+                <div class="card-title">📜 Gesture History</div>
+                <div class="history-list" id="historyList">
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        No gestures yet...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fetch status every 100ms for real-time updates
+        function updateDashboard() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    // Update connection status
+                    const statusDot = document.getElementById('statusDot');
+                    const statusText = document.getElementById('statusText');
+                    if (data.connected) {
+                        statusDot.classList.add('connected');
+                        statusText.textContent = 'Connected';
+                    } else {
+                        statusDot.classList.remove('connected');
+                        statusText.textContent = 'Waiting...';
+                    }
+
+                    // Update blink count
+                    document.getElementById('blinkCount').textContent = data.blinks;
+
+                    // Update head angle
+                    const headYaw = data.headYaw;
+                    document.getElementById('headAngle').textContent = headYaw.toFixed(1) + '°';
+                    document.getElementById('angleValue').textContent = headYaw.toFixed(1) + '°';
+                    
+                    // Update angle indicator rotation
+                    const angleIndicator = document.getElementById('angleIndicator');
+                    const rotation = Math.max(-45, Math.min(45, headYaw * 1.5));
+                    angleIndicator.style.transform = `translate(-50%, -50%) rotate(${rotation}deg)`;
+
+                    // Update current gesture
+                    document.getElementById('currentGesture').textContent = data.gesture;
+
+                    // Update stare timer
+                    const stareTime = data.stareTime;
+                    document.getElementById('stareTime').textContent = stareTime.toFixed(1) + 's';
+                    const starePercent = Math.min(100, (stareTime / 5.0) * 100);
+                    document.getElementById('stareProgress').style.width = starePercent + '%';
+
+                    // Update shutdown overlay
+                    const shutdownOverlay = document.getElementById('shutdownOverlay');
+                    if (data.waitingShutdown) {
+                        shutdownOverlay.classList.add('active');
+                    } else {
+                        shutdownOverlay.classList.remove('active');
+                    }
+
+                    // Update device status
+                    const ledStatus = document.getElementById('ledStatus');
+                    const matrixStatus = document.getElementById('matrixStatus');
+                    
+                    if (data.devices.led) {
+                        ledStatus.textContent = 'ON';
+                        ledStatus.classList.remove('off');
+                        ledStatus.classList.add('on');
+                    } else {
+                        ledStatus.textContent = 'OFF';
+                        ledStatus.classList.remove('on');
+                        ledStatus.classList.add('off');
+                    }
+
+                    if (data.devices.matrix) {
+                        matrixStatus.textContent = 'ON';
+                        matrixStatus.classList.remove('off');
+                        matrixStatus.classList.add('on');
+                    } else {
+                        matrixStatus.textContent = 'OFF';
+                        matrixStatus.classList.remove('on');
+                        matrixStatus.classList.add('off');
+                    }
+
+                    // Update gesture history
+                    const historyList = document.getElementById('historyList');
+                    if (data.gestureHistory && data.gestureHistory.length > 0) {
+                        historyList.innerHTML = data.gestureHistory.map(item => `
+                            <div class="history-item">
+                                <span class="history-gesture">${item.gesture}</span>
+                                <span class="history-time">${item.timestamp}</span>
+                            </div>
+                        `).join('');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching status:', error);
+                });
+        }
+
+        // Update every 100ms for smooth real-time experience
+        setInterval(updateDashboard, 100);
+        
+        // Initial update
+        updateDashboard();
+    </script>
+</body>
+</html>
